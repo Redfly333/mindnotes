@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MindNotes — Mappa Concettuale Visiva</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MindNotes" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #10b981;
+      --purple: #6366f1;
+      --orange: #f97316;
+      --center: #1e3a5f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #4f46e5, #2563eb);
+      color: white;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .status {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.online { background: var(--green); }
+    .dot.syncing { background: #f59e0b; }
+    .dot.error { background: #ef4444; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f1f5f9; }
+
+    button.primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      width: 100%;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    aside {
+      width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    aside h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 180px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      background: #f8fafc;
+    }
+    textarea:focus { border-color: var(--primary); background: white; }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+    }
+    .actions-row button { flex: 1; font-size: 12px; }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(#e2e8f0 1px, transparent 1px),
+        linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+      background-size: 28px 28px;
+      touch-action: none;
+    }
+
+    svg#edges {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #nodes-layer {
+      position: absolute;
+      inset: 0;
+      transform-origin: 0 0;
+    }
+
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: white;
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: grab;
+      user-select: none;
+      max-width: 190px;
+      text-align: center;
+      line-height: 1.3;
+      touch-action: none;
+    }
+    .node:active { cursor: grabbing; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12); }
+
+    .node.center {
+      background: var(--center);
+      color: white;
+      border-color: var(--center);
+      padding: 14px 20px;
+      font-size: 14px;
+      border-radius: 14px;
+    }
+    .node.cat-0 { border-color: var(--green); color: #065f46; background: #ecfdf5; }
+    .node.cat-1 { border-color: var(--purple); color: #3730a3; background: #eef2ff; }
+    .node.cat-2 { border-color: var(--orange); color: #9a3412; background: #fff7ed; }
+    .node.sub { font-weight: 500; font-size: 12px; padding: 7px 12px; border-width: 1.5px; background: white; }
+
+    @media (max-width: 768px) {
+      main { flex-direction: column; }
+      aside {
+        width: 100%;
+        height: 42%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 12px;
+      }
+      textarea { min-height: 90px; }
+      .toolbar button { padding: 5px 8px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🧠</div>
+    <span>MindNotes</span>
+    <div class="status" title="Stato sincronizzazione Firebase">
+      <span class="dot" id="sync-dot"></span>
+      <span id="sync-text">Connessione...</span>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button onclick="window.addManualNode()">+ Nodo</button>
+    <button onclick="window.autoLayout()">Centra</button>
+    <button onclick="window.clearMap()" style="color:#ef4444;">Svuota</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <h2>1. Scrivi la tua nota / appunti</h2>
+    <textarea id="note-input" placeholder="Esempio:
+Lancio nuovo sito
+- CONTENUTI: scrivere articoli, foto prodotti, galleria
+- SVILUPPO: design UI, codice frontend, test mobile
+- MARKETING: social media, newsletter, campagne ADV"></textarea>
+    <button class="primary" onclick="window.generateMap()">✨ Genera & Aggiorna Mappa</button>
+    <p class="hint">
+      Suggerimento: scrivi il titolo nella prima riga e usa <b>- CATEGORIA: voce 1, voce 2</b> per creare rami colorati in automatico. Trascina i nodi per spostarli o fai <b>doppio clic</b> per modificarli.
+    </p>
+    <div class="actions-row">
+      <button onclick="window.exportJSON()">Esporta .JSON</button>
+      <button onclick="document.getElementById('import-file').click()">Importa</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="window.importJSON(event)" />
+    </div>
+  </aside>
+
+  <section class="canvas-wrap" id="canvas-wrap">
+    <svg id="edges"></svg>
+    <div id="nodes-layer"></div>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  // La tua configurazione Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyCzCuIryMz0SyaJNcfJKtBgnmM12sF6rg4",
+    authDomain: "mindnote-personal.firebaseapp.com",
+    projectId: "mindnote-personal",
+    storageBucket: "mindnote-personal.firebasestorage.app",
+    messagingSenderId: "517261019193",
+    appId: "1:517261019193:web:b651ef1fcd3ec92909a5e8"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const docRef = doc(db, "mindnotes", "mappa_principale");
+
+  const syncDot = document.getElementById("sync-dot");
+  const syncText = document.getElementById("sync-text");
+  const noteInput = document.getElementById("note-input");
+  const canvasWrap = document.getElementById("canvas-wrap");
+  const nodesLayer = document.getElementById("nodes-layer");
+  const edgesSvg = document.getElementById("edges");
+
+  let state = {
+    note: "",
+    nodes: [],
+    edges: []
+  };
+
+  let isUpdatingFromCloud = false;
+  let saveTimeout = null;
+
+  function setStatus(type, text) {
+    syncDot.className = "dot " + type;
+    syncText.textContent = text;
+  }
+
+  // Salva su Firebase
+  function scheduleSave() {
+    setStatus("syncing", "Salvataggio...");
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(async () => {
+      try {
+        await setDoc(docRef, {
+          note: state.note,
+          nodes: state.nodes,
+          edges: state.edges,
+          updatedAt: Date.now()
+        });
+        setStatus("online", "Sincronizzato");
+      } catch (err) {
+        console.error(err);
+        setStatus("error", "Errore sync");
+      }
+    }, 500);
+  }
+
+  // Ascolta gli aggiornamenti in tempo reale da Firebase
+  onSnapshot(docRef, (snap) => {
+    if (snap.exists()) {
+      const data = snap.data();
+      isUpdatingFromCloud = true;
+      state.note = data.note || "";
+      state.nodes = data.nodes || [];
+      state.edges = data.edges || [];
+      if (document.activeElement !== noteInput) {
+        noteInput.value = state.note;
+      }
+      render();
+      setStatus("online", "Sincronizzato");
+      isUpdatingFromCloud = false;
+    } else {
+      setStatus("online", "Pronto");
+    }
+  }, (err) => {
+    console.error(err);
+    setStatus("error", "Offline / Permessi");
+  });
+
+  noteInput.addEventListener("input", () => {
+    if (isUpdatingFromCloud) return;
+    state.note = noteInput.value;
+    scheduleSave();
+  });
+
+  // Colori per categorie
+  const branchColors = ["#10b981", "#6366f1", "#f97316"];
+
+  function render() {
+    nodesLayer.innerHTML = "";
+    edgesSvg.innerHTML = "";
+
+    // Disegna collegamenti
+    state.edges.forEach(e => {
+      const from = state.nodes.find(n => n.id === e.from);
+      const to = state.nodes.find(n => n.id === e.to);
+      if (!from || !to) return;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const mx = (from.x + to.x) / 2;
+      const d = `M ${from.x} ${from.y} C ${mx} ${from.y}, ${mx} ${to.y}, ${to.x} ${to.y}`;
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", e.color || "#94a3b8");
+      path.setAttribute("stroke-width", e.thick ? "3" : "2");
+      path.setAttribute("stroke-linecap", "round");
+      edgesSvg.appendChild(path);
+    });
+
+    // Disegna nodi
+    state.nodes.forEach(node => {
+      const el = document.createElement("div");
+      el.className = "node " + (node.type || "");
+      el.textContent = node.label;
+      el.style.left = node.x + "px";
+      el.style.top = node.y + "px";
+      el.dataset.id = node.id;
+
+      // Doppio clic per rinominare
+      el.addEventListener("dblclick", (ev) => {
+        ev.stopPropagation();
+        const nuovo = prompt("Modifica testo del nodo:", node.label);
+        if (nuovo !== null && nuovo.trim() !== "") {
+          node.label = nuovo.trim();
+          render();
+          scheduleSave();
+        }
+      });
+
+      // Drag con mouse o touch
+      let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+      const onDown = (clientX, clientY) => {
+        dragging = true;
+        startX = clientX;
+        startY = clientY;
+        origX = node.x;
+        origY = node.y;
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!dragging) return;
+        node.x = Math.round(origX + (clientX - startX));
+        node.y = Math.round(origY + (clientY - startY));
+        el.style.left = node.x + "px";
+        el.style.top = node.y + "px";
+        drawEdgesOnly();
+      };
+
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        scheduleSave();
+      };
+
+      el.addEventListener("mousedown", e => onDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onUp);
+
+      el.addEventListener("touchstart", e => {
+        const t = e.touches[0];
+        onDown(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener("touchmove", e => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        onMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener("touchend", onUp);
+
+      nodesLayer.appendChild(el);
+    });
+  }
+
+  function drawEdgesOnly() {
+    edgesSvg.innerHTML = "";
+    state.edges.forEach(e => {
+      const from = state.nodes.find(n => n.id === e.from);
+      const to = state.nodes.find(n => n.id === e.to);
+      if (!from || !to) return;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const mx = (from.x + to.x) / 2;
+      path.setAttribute("d", `M ${from.x} ${from.y} C ${mx} ${from.y}, ${mx} ${to.y}, ${to.x} ${to.y}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", e.color || "#94a3b8");
+      path.setAttribute("stroke-width", e.thick ? "3" : "2");
+      edgesSvg.appendChild(path);
+    });
+  }
+
+  // Genera mappa concettuale dalla nota
+  window.generateMap = function() {
+    const text = noteInput.value.trim();
+    if (!text) return alert("Scrivi prima una nota nel riquadro!");
+
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    const w = canvasWrap.clientWidth || 600;
+    const h = canvasWrap.clientHeight || 500;
+    const cx = Math.round(w / 2);
+    const cy = Math.round(h / 2);
+
+    const newNodes = [];
+    const newEdges = [];
+
+    const title = lines[0].replace(/^[-•*]\s*/, "");
+    const centerId = "root";
+    newNodes.push({ id: centerId, label: title, type: "center", x: cx, y: cy });
+
+    const bodyLines = lines.slice(1);
+    const total = Math.max(bodyLines.length, 1);
+
+    bodyLines.forEach((raw, idx) => {
+      const line = raw.replace(/^[-•*]\s*/, "");
+      const catColorIdx = idx % 3;
+      const color = branchColors[catColorIdx];
+
+      const angle = (idx / total) * Math.PI * 2 - Math.PI / 2;
+      const rCat = Math.min(w, h) * 0.28;
+      const catX = Math.round(cx + Math.cos(angle) * rCat);
+      const catY = Math.round(cy + Math.sin(angle) * rCat);
+      const catId = "cat_" + idx;
+
+      if (line.includes(":")) {
+        const [catName, rest] = line.split(":");
+        newNodes.push({ id: catId, label: catName.trim(), type: `cat-${catColorIdx}`, x: catX, y: catY });
+        newEdges.push({ from: centerId, to: catId, color, thick: true });
+
+        const subs = rest.split(",").map(s => s.trim()).filter(Boolean);
+        subs.forEach((subLabel, sIdx) => {
+          const spread = (sIdx - (subs.length - 1) / 2) * 0.35;
+          const rSub = Math.min(w, h) * 0.44;
+          const sx = Math.round(cx + Math.cos(angle + spread) * rSub);
+          const sy = Math.round(cy + Math.sin(angle + spread) * rSub);
+          const subId = `sub_${idx}_${sIdx}`;
+          newNodes.push({ id: subId, label: subLabel, type: "sub", x: sx, y: sy });
+          newEdges.push({ from: catId, to: subId, color, thick: false });
+        });
+      } else {
+        newNodes.push({ id: catId, label: line, type: `cat-${catColorIdx}`, x: catX, y: catY });
+        newEdges.push({ from: centerId, to: catId, color, thick: true });
+      }
+    });
+
+    state.note = text;
+    state.nodes = newNodes;
+    state.edges = newEdges;
+    render();
+    scheduleSave();
+  };
+
+  window.addManualNode = function() {
+    const label = prompt("Testo del nuovo nodo:");
+    if (!label || !label.trim()) return;
+    const w = canvasWrap.clientWidth || 500;
+    const h = canvasWrap.clientHeight || 400;
+    const id = "n_" + Date.now();
+    const x = Math.round(w / 2 + (Math.random() - 0.5) * 140);
+    const y = Math.round(h / 2 + (Math.random() - 0.5) * 140);
+    state.nodes.push({ id, label: label.trim(), type: "cat-1", x, y });
+    if (state.nodes.length > 1) {
+      state.edges.push({ from: state.nodes[0].id, to: id, color: "#6366f1", thick: false });
+    }
+    render();
+    scheduleSave();
+  };
+
+  window.autoLayout = function() {
+    if (state.nodes.length === 0) return;
+    if (noteInput.value.trim()) {
+      window.generateMap();
+    }
+  };
+
+  window.clearMap = function() {
+    if (!confirm("Vuoi svuotare la mappa?")) return;
+    state.nodes = [];
+    state.edges = [];
+    render();
+    scheduleSave();
+  };
+
+  window.exportJSON = function() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mindnotes-backup.json";
+    a.click();
+  };
+
+  window.importJSON = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        state.note = imported.note || "";
+        state.nodes = imported.nodes || [];
+        state.edges = imported.edges || [];
+        noteInput.value = state.note;
+        render();
+        scheduleSave();
+      } catch {
+        alert("File JSON non valido.");
+      }
+    };
+    reader.readAsText(file);
+  };
+</script>
+</body>
+</html>
